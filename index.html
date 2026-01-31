@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ExamTym - Advanced Test Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; background-color: #f0f0f0; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        /* Palette Status Colors */
+        .status-answered { background-color: #22c55e; color: white; border-color: #22c55e; } /* Green */
+        .status-not_answered { background-color: #ef4444; color: white; border-color: #ef4444; } /* Red */
+        .status-marked { background-color: #9333ea; color: white; border-color: #9333ea; border-radius: 50%; } /* Purple */
+        .status-marked_answered { background-color: #9333ea; color: white; border-color: #9333ea; position: relative; } /* Purple */
+        .status-marked_answered::after { content: '✔'; position: absolute; bottom: -4px; right: -2px; font-size: 8px; color: #22c55e; background: white; border-radius: 50%; padding: 0 2px; }
+        .status-not_visited { background-color: white; color: black; border-color: #d1d5db; } /* White/Gray */
+        .current-question { border: 2px solid #2563eb !important; transform: scale(1.1); box-shadow: 0 0 5px rgba(37, 99, 235, 0.5); }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+    <div id="root" class="h-full flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+// =================================================================
+        // 📚 TEST DATA (NTA CUET PG COMMERCE - SELLING AND ADVERTISING)
+        // =================================================================
+        const TEST_DATA = {
+            title: "NTA CUET PG COMMERCE - SELLING AND ADVERTISING",
+            organization: "EXAMTYM",
+            durationMinutes: 35,
+            totalMarks: 120,
+            marksForCorrect: 4,
+            marksForWrong: 1,
+            questions: [
+                {
+                    id: 1,
+                    question: "\"Personal Selling\" is best defined as:",
+                    options: [
+                        { id: "1", text: "Non-personal communication paid for by a sponsor." },
+                        { id: "2", text: "Oral presentation in a conversation with one or more prospective purchasers for the purpose of making sales." },
+                        { id: "3", text: "Short-term incentives to encourage the purchase of a product." },
+                        { id: "4", text: "Building good relations with the company's various publics." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Personal Selling is the interpersonal arm of the promotion mix. It involves a two-way flow of communication between a buyer and a seller, often face-to-face, designed to influence a person's or group's purchase decision. Option (1) defines Advertising, and (3) defines Sales Promotion."
+                },
+                {
+                    id: 2,
+                    question: "In the context of the AIDAS theory of selling, what does the 'S' stand for?",
+                    options: [
+                        { id: "1", text: "Security" },
+                        { id: "2", text: "Satisfaction" },
+                        { id: "3", text: "Service" },
+                        { id: "4", text: "Strategy" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The AIDAS formula is a popular theory of selling that outlines the stages a prospect goes through: Attention, Interest, Desire, Action, and Satisfaction. Satisfaction is crucial for ensuring customer loyalty and repeat business after the sale is closed."
+                },
+                {
+                    id: 3,
+                    question: "Which of the following is NOT a method of determining the Advertising Budget?",
+                    options: [
+                        { id: "1", text: "Percentage of Sales Method" },
+                        { id: "2", text: "Objective and Task Method" },
+                        { id: "3", text: "Competitive Parity Method" },
+                        { id: "4", text: "Least Squares Method" }
+                    ],
+                    correctAnswer: "4",
+                    explanation: "The Least Squares Method is a statistical technique used for trend analysis and regression, not for setting advertising budgets. The other three (Percentage of Sales, Objective and Task, Competitive Parity) are standard methods used by marketers to decide how much to spend on advertising."
+                },
+                {
+                    id: 4,
+                    question: "\"Prospecting\" in the selling process refers to:",
+                    options: [
+                        { id: "1", text: "Handling customer objections." },
+                        { id: "2", text: "Identifying and qualifying potential customers." },
+                        { id: "3", text: "Closing the sale." },
+                        { id: "4", text: "Delivering the product." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Prospecting is the first step in the selling process. It involves searching for potential customers (leads) and differentiating between a lead (someone who might be interested) and a prospect (someone who has the ability, authority, and willingness to buy - i.e., qualifying)."
+                },
+                {
+                    id: 5,
+                    question: "The \"DAGMAR\" approach for setting advertising objectives was proposed by:",
+                    options: [
+                        { id: "1", text: "Philip Kotler" },
+                        { id: "2", text: "Russell Colley" },
+                        { id: "3", text: "David Ogilvy" },
+                        { id: "4", text: "Jerome McCarthy" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "DAGMAR stands for \"Defining Advertising Goals for Measured Advertising Results.\" It was introduced by Russell Colley in 1961. The model emphasizes that advertising goals should be specific communication tasks (awareness, comprehension, conviction, action) rather than just sales goals."
+                },
+                {
+                    id: 6,
+                    question: "Which advertising medium has the highest \"clutter\" and shortest lifespan?",
+                    options: [
+                        { id: "1", text: "Magazines" },
+                        { id: "2", text: "Newspapers" },
+                        { id: "3", text: "Direct Mail" },
+                        { id: "4", text: "Outdoor Billboards" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Newspapers are typically read once and discarded daily, giving them a very short lifespan compared to magazines. They also suffer from high clutter (many ads competing for attention on the same page). Magazines have a longer shelf life and higher pass-along readership."
+                },
+                {
+                    id: 7,
+                    question: "\"Puffery\" in advertising refers to:",
+                    options: [
+                        { id: "1", text: "Illegal false claims about a product." },
+                        { id: "2", text: "Subjective opinions or exaggerations that no reasonable person would take literally." },
+                        { id: "3", text: "Comparative advertising naming a competitor." },
+                        { id: "4", text: "Hidden subliminal messages." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Puffery is the use of harmless exaggeration or subjective praise (e.g., \"The Best Coffee in the World\") that is not meant to be proven factually. Unlike false advertising, puffery is generally legal because consumers are expected to understand it as \"seller's talk.\""
+                },
+                {
+                    id: 8,
+                    question: "The \"Unique Selling Proposition\" (USP) concept is associated with:",
+                    options: [
+                        { id: "1", text: "Rosser Reeves" },
+                        { id: "2", text: "Leo Burnett" },
+                        { id: "3", text: "William Bernbach" },
+                        { id: "4", text: "John Watson" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Rosser Reeves of the Ted Bates agency developed the concept of USP. It states that an ad must make a specific proposition to the consumer: \"Buy this product, and you will get this specific benefit,\" which the competition cannot or does not offer."
+                },
+                {
+                    id: 9,
+                    question: "Sales Management includes all the following functions EXCEPT:",
+                    options: [
+                        { id: "1", text: "Recruiting and selecting sales force." },
+                        { id: "2", text: "Designing the product." },
+                        { id: "3", text: "Training and compensating sales force." },
+                        { id: "4", text: "Evaluating sales performance." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Sales Management focuses on managing the sales force and the selling process (Recruitment, Training, Motivation, Evaluation, Territory Management). Product Design is a function of Product Management or R&D, not Sales Management."
+                },
+                {
+                    id: 10,
+                    question: "Match the Advertising Appeal with its description:\n\nList I (Appeal)\nA. Rational Appeal\nB. Emotional Appeal\nC. Moral Appeal\nD. Fear Appeal\n\nList II (Description)\nI. Uses humor, love, pride, or joy to motivate purchase\nII. Emphasizes functional benefits (quality, economy, value)\nIII. Directed at the audience's sense of right and wrong\nIV. Uses threat of negative consequences if product is not used",
+                    options: [
+                        { id: "1", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-III, C-I, D-IV" },
+                        { id: "4", text: "A-III, B-I, C-II, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Rational appeals focus on logic/utility (II). Emotional appeals trigger feelings (I). Moral appeals target social causes or ethics (III). Fear appeals use threats (e.g., anti-smoking ads, insurance) to persuade (IV)."
+                },
+                {
+                    id: 11,
+                    question: "Arrange the steps of the \"Personal Selling Process\" in the correct chronological order:\nA. Pre-approach\nB. Prospecting and Qualifying\nC. Closing\nD. Presentation and Demonstration\nE. Approach",
+                    options: [
+                        { id: "1", text: "B, A, E, D, C" },
+                        { id: "2", text: "A, B, E, D, C" },
+                        { id: "3", text: "B, E, A, D, C" },
+                        { id: "4", text: "E, A, B, D, C" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The standard sequence is: 1. Prospecting (B): Finding leads. 2. Pre-approach (A): Learning about the prospect before contact. 3. Approach (E): Making first contact. 4. Presentation (D): Showing the product/solution. 5. Closing (C): Getting the order. (Follow-up comes after)."
+                },
+                {
+                    id: 12,
+                    question: "Statement I: The \"Objective and Task Method\" is considered the most logical approach to setting advertising budgets.\nStatement II: It sets the budget as a fixed percentage of current or forecasted sales.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Statement I is correct; Objective and Task is logical because it aligns spending with specific goals. Statement II is incorrect because it describes the \"Percentage of Sales Method.\" In Objective and Task, the budget is the sum of costs required to perform the specific tasks needed to achieve defined objectives."
+                },
+                {
+                    id: 13,
+                    question: "Match the Sales Force Structure with its primary characteristic:\n\nList I (Structure)\nA. Territorial\nB. Product\nC. Customer/Market\nD. Complex\n\nList II (Characteristic)\nI. Salespeople specialize in selling only a portion of the company's products\nII. Salespeople specialize in selling only to certain customers or industries\nIII. Salespeople are assigned to an exclusive geographic area\nIV. Combines several types of structures",
+                    options: [
+                        { id: "1", text: "A-III, B-I, C-II, D-IV" },
+                        { id: "2", text: "A-III, B-II, C-I, D-IV" },
+                        { id: "3", text: "A-I, B-III, C-II, D-IV" },
+                        { id: "4", text: "A-II, B-I, C-IV, D-III" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Territorial structure assigns a geographic area (III). Product structure is used when products are technical/complex (I). Customer structure focuses on specific industries/clients (II). Complex structure mixes these elements for large organizations (IV)."
+                },
+                {
+                    id: 14,
+                    question: "In the context of \"Handling Objections,\" the strategy of turning the objection into a reason for buying is known as:",
+                    options: [
+                        { id: "1", text: "Denial Method" },
+                        { id: "2", text: "Boomerang Method" },
+                        { id: "3", text: "Compensation Method" },
+                        { id: "4", text: "Postponement Method" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Boomerang Method (or Translation Method) involves converting the customer's objection into a selling point. For example, if a customer says, \"This blanket is too expensive,\" the salesperson replies, \"Yes, because it is made of 100% pure wool that will last 20 years, making it cheaper per year.\""
+                },
+                {
+                    id: 15,
+                    question: "Statement I: \"Missionary Salespeople\" are not expected to take orders but to build goodwill or educate the actual or potential user.\nStatement II: Medical Representatives (MRs) visiting doctors are a classic example of missionary salespeople.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Both statements are correct. Missionary salespeople promote the firm's products (educate/build goodwill) to decision-makers who recommend the product to the ultimate buyer, rather than soliciting a direct sale. MRs promote drugs to doctors, who prescribe them to patients; the MR does not sell the drug to the doctor directly."
+                },
+                {
+                    id: 16,
+                    question: "Identify the correct sequence of the \"Communication Process\" model:",
+                    options: [
+                        { id: "1", text: "Sender -> Message -> Encoding -> Media -> Decoding -> Receiver" },
+                        { id: "2", text: "Sender -> Encoding -> Message -> Media -> Decoding -> Receiver" },
+                        { id: "3", text: "Sender -> Decoding -> Message -> Media -> Encoding -> Receiver" },
+                        { id: "4", text: "Receiver -> Feedback -> Message -> Media -> Sender" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The process starts with the Sender who encodes ideas into symbols (Encoding). The result is the Message, which is transmitted via a channel (Media). The Receiver interprets the symbols (Decoding) to understand the message. Feedback completes the loop."
+                },
+                {
+                    id: 17,
+                    question: "Which \"Closing Technique\" involves the salesperson asking for the order by offering a choice between two positive alternatives?",
+                    options: [
+                        { id: "1", text: "Assumptive Close" },
+                        { id: "2", text: "Alternative Close" },
+                        { id: "3", text: "Urgent Close" },
+                        { id: "4", text: "Summary Close" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Alternative Close (or \"Either/Or Close\") gives the prospect a choice between two options, both of which lead to a sale (e.g., \"Would you prefer delivery on Tuesday or Thursday?\" or \"Do you want the Red model or the Blue one?\"). It assumes the sale is made and focuses on details."
+                },
+                {
+                    id: 18,
+                    question: "Match the Compensation Plan with its feature:\n\nList I (Plan)\nA. Straight Salary\nB. Straight Commission\nC. Salary + Commission\nD. Quota Bonus\n\nList II (Feature)\nI. High incentive, high risk for employee, low cost control for firm\nII. Maximum security, low incentive, good for non-selling tasks\nIII. Balances security and incentive\nIV. Extra pay for exceeding a set goal",
+                    options: [
+                        { id: "1", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "2", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-III, C-I, D-IV" },
+                        { id: "4", text: "A-III, B-I, C-II, D-IV" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Straight Salary offers security but low motivation (II). Straight Commission offers high motivation but no security (I). Salary + Commission is the most common hybrid (III). Quota Bonus rewards exceeding targets (IV)."
+                },
+                {
+                    id: 19,
+                    question: "Statement I: \"Above the Line\" (ATL) advertising uses mass media to target a wide audience.\nStatement II: \"Below the Line\" (BTL) advertising is more direct, niche, and focused on specific conversions (e.g., direct mail, brochures).",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Both definitions are accurate industry terms. ATL includes TV, Radio, Print, and Billboards (Mass reach). BTL includes direct mail, exhibitions, pamphlets, and point-of-sale displays (Targeted/Personal). \"Through the Line\" (TTL) integrates both."
+                },
+                {
+                    id: 20,
+                    question: "The concept of \"Integrated Marketing Communications\" (IMC) implies:",
+                    options: [
+                        { id: "1", text: "Using only digital media for marketing." },
+                        { id: "2", text: "Integrating the manufacturing and sales departments." },
+                        { id: "3", text: "Carefully integrating and coordinating the company's many communications channels to deliver a clear, consistent, and compelling message." },
+                        { id: "4", text: "Merging with competitors to control the market." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "IMC ensures that all forms of communication (Ads, PR, Direct Marketing, Sales Promotion, etc.) are linked together. It aims to provide a unified brand voice and consistent message across all touchpoints, rather than each department sending disconnected messages."
+                },
+                {
+                    id: 21,
+                    question: "\"Subliminal Advertising\" relies on:",
+                    options: [
+                        { id: "1", text: "Loud and clear messages." },
+                        { id: "2", text: "Stimuli that are below the threshold of conscious awareness." },
+                        { id: "3", text: "Celebrity endorsements." },
+                        { id: "4", text: "Rational arguments." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Subliminal advertising involves exposing consumers to visual or auditory stimuli (messages) that are too brief or faint to be consciously perceived but theoretically influence the subconscious mind. Its effectiveness is scientifically debated and often regulated."
+                },
+                {
+                    id: 22,
+                    question: "Which term describes the number of different people or households exposed to an advertisement at least once during a specific period?",
+                    options: [
+                        { id: "1", text: "Frequency" },
+                        { id: "2", text: "Reach" },
+                        { id: "3", text: "Impact" },
+                        { id: "4", text: "Gross Rating Point (GRP)" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Reach is the measure of the percentage/number of people in the target market who are exposed to the ad campaign during a given period. Frequency is the number of times the average person in the target market is exposed to the message."
+                },
+                {
+                    id: 23,
+                    question: "Match the Theory of Selling:\n\nList I (Theory)\nA. AIDAS Theory\nB. Right Set of Circumstances\nC. Buying Formula Theory\nD. Behavioral Equation\n\nList II (Focus)\nI. Steps in mental buying process\nII. Situation-Response theory (Stimulus-Response)\nIII. Emphasizes the buyer's internal needs/problems\nIV. B = P x D x K x V",
+                    options: [
+                        { id: "1", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "2", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "3", text: "A-I, B-III, C-II, D-IV" },
+                        { id: "4", text: "A-IV, B-II, C-III, D-I" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "AIDAS focuses on mental stages (I). \"Right Set of Circumstances\" (Situation-Response) argues that if the seller creates the right situation, the buyer will respond (II). \"Buying Formula\" emphasizes the problem-solution path in the buyer's mind (III). \"Behavioral Equation\" (J.A. Howard) uses a mathematical model of Drive, Cue, Response, Reward (IV)."
+                },
+                {
+                    id: 24,
+                    question: "A \"Pull Strategy\" in promotion involves:",
+                    options: [
+                        { id: "1", text: "Directing marketing activities toward channel members to induce them to carry the product." },
+                        { id: "2", text: "Directing marketing activities (advertising) toward final consumers to induce them to buy the product." },
+                        { id: "3", text: "Reducing the price of the product." },
+                        { id: "4", text: "Using a large sales force." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "A Pull Strategy aims to create demand among final consumers (via Advertising), who then demand the product from retailers, who in turn demand it from manufacturers (\"pulling\" the product through the channel). A Push Strategy involves \"pushing\" the product to retailers via the sales force and trade promotions."
+                },
+                {
+                    id: 25,
+                    question: "Assertion (A): High Sales Force Turnover is detrimental to a company.\nReason (R): It leads to high replacement costs (recruitment/training), lost sales during the vacancy, and potential loss of customer relationships.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Sales turnover refers to salespeople leaving the firm. This is costly not just in direct HR terms (hiring/training) but also in \"opportunity costs\"—the sales lost while the territory is uncovered and the goodwill lost when a trusted contact leaves. Thus, R perfectly explains why A is true."
+                },
+                {
+                    id: 26,
+                    question: "Case Study: Company X sells heavy industrial machinery (Turbines) worth Crores to Government Power Plants. The buying decision involves a committee of engineers and finance officers and takes months. Which promotion mix element should Company X rely on MOST?",
+                    options: [
+                        { id: "1", text: "TV Advertising" },
+                        { id: "2", text: "Sales Promotion (Coupons)" },
+                        { id: "3", text: "Personal Selling" },
+                        { id: "4", text: "Public Relations" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "For complex, high-value, B2B industrial products involving multiple decision-makers and long cycles, Personal Selling is the primary and most effective tool. Advertising may build awareness, but a trained sales engineer is needed to explain technical specs, handle objections, and negotiate terms."
+                },
+                {
+                    id: 27,
+                    question: "Assertion (A): \"Comparative Advertising\" (naming a competitor) is widely used by Challenger brands.\nReason (R): Market Leaders generally avoid comparative advertising because acknowledging a competitor gives the competitor free visibility and legitimizes them.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Challenger brands (e.g., Pepsi vs Coke, Burger King vs McDonald's) use comparative ads to show they are \"as good as\" or \"better than\" the leader. Leaders (like Coke) usually ignore competitors in ads to avoid giving them the \"oxygen of publicity\" or implying they are a threat."
+                },
+                {
+                    id: 28,
+                    question: "Calculate the CPM (Cost Per Thousand):\nAn advertiser spends ₹50,000 on a magazine ad. The magazine has a circulation of 2,00,000 readers. What is the CPM?",
+                    options: [
+                        { id: "1", text: "₹25" },
+                        { id: "2", text: "₹250" },
+                        { id: "3", text: "₹0.25" },
+                        { id: "4", text: "₹400" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Formula: CPM = (Cost of Ad / Audience Size) * 1,000\nCPM = (50,000 / 2,00,000) * 1,000 = 0.25 * 1,000 = ₹250.\nThis means it costs ₹250 to reach 1,000 readers."
+                },
+                {
+                    id: 29,
+                    question: "Which ethical issue in advertising describes the practice of advertising a product at a very low price to attract customers, but then refusing to sell it (or claiming it's out of stock) to switch them to a higher-priced item?",
+                    options: [
+                        { id: "1", text: "Predatory Pricing" },
+                        { id: "2", text: "Bait and Switch" },
+                        { id: "3", text: "Loss Leader" },
+                        { id: "4", text: "Price Skimming" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "\"Bait and Switch\" is a deceptive and often illegal practice. The \"Bait\" is the attractive low price advertised to get footfall. The \"Switch\" happens when the salesperson disparages the baited item or claims unavailability to push the customer toward a more expensive (\"profitable\") product."
+                },
+                {
+                    id: 30,
+                    question: "Assertion (A): Relationship Selling focuses on securing the present sale at any cost.\nReason (R): Transactional Selling focuses on building long-term alliances with customers for repeat business.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct." },
+                        { id: "2", text: "Both (A) and (R) are incorrect." },
+                        { id: "3", text: "Statement (A) is correct but (R) is incorrect." },
+                        { id: "4", text: "Statement (A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The definitions are swapped. Transactional Selling focuses on the immediate sale (single transaction). Relationship Selling focuses on building trust and long-term partnerships to ensure customer retention and lifetime value. Thus, both statements are incorrect."
+                }
+            ]
+        };
+
+        // --- ICONS ---
+        const Icons = {
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            Info: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+        };
+
+        // --- MAIN COMPONENT ---
+        const App = () => {
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [answers, setAnswers] = useState({}); // { qId: optionId }
+            const [status, setStatus] = useState({});   // { qId: 'visited' | 'answered' | 'marked' | 'marked_answered' }
+            const [timeLeft, setTimeLeft] = useState(TEST_DATA.durationMinutes * 60);
+            const [isSubmitted, setIsSubmitted] = useState(false);
+            const [isPaletteOpen, setIsPaletteOpen] = useState(false); // Mobile drawer
+
+            // Initialize status
+            useEffect(() => {
+                const initStatus = {};
+                TEST_DATA.questions.forEach((q, i) => {
+                    initStatus[q.id] = i === 0 ? 'not_answered' : 'not_visited';
+                });
+                setStatus(initStatus);
+            }, []);
+
+            // Timer
+            useEffect(() => {
+                if (isSubmitted) return;
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => {
+                        if (prev <= 0) {
+                            handleSubmit();
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+                return () => clearInterval(timer);
+            }, [isSubmitted]);
+
+            const formatTime = (seconds) => {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return `${h > 0 ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            // Logic for Status Updates
+            const updateStatus = (qid, newStatus) => {
+                setStatus(prev => ({
+                    ...prev,
+                    [qid]: newStatus
+                }));
+            };
+
+            const handleOptionSelect = (optId) => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => ({ ...prev, [currentQ.id]: optId }));
+                // Immediate update to "Not Answered" -> "Answered" is handled on navigation or explicit save, 
+                // but usually clicking an option visually selects it.
+            };
+
+            const handleSaveAndNext = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'answered');
+                } else {
+                    updateStatus(currentQ.id, 'not_answered');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleMarkForReview = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'marked_answered');
+                } else {
+                    updateStatus(currentQ.id, 'marked');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleClearResponse = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => {
+                    const newAns = { ...prev };
+                    delete newAns[currentQ.id];
+                    return newAns;
+                });
+                updateStatus(currentQ.id, 'not_answered');
+            };
+
+            const handlePaletteClick = (index) => {
+                // Update current question status before leaving if it was visited
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                // If we are leaving a question we simply visited but didn't answer/mark, it becomes "Not Answered" (Red)
+                if (status[currentQ.id] === 'not_visited' || (status[currentQ.id] === 'not_answered' && !answers[currentQ.id])) {
+                     updateStatus(currentQ.id, 'not_answered');
+                }
+
+                // Update target question to visited/not answered if it was white
+                const targetQ = TEST_DATA.questions[index];
+                if (status[targetQ.id] === 'not_visited') {
+                    updateStatus(targetQ.id, 'not_answered');
+                }
+                
+                setCurrentQIndex(index);
+                setIsPaletteOpen(false); // Close drawer on mobile
+            };
+
+            const handleSubmit = () => {
+                if (confirm("Are you sure you want to submit the test?")) {
+                    setIsSubmitted(true);
+                }
+            };
+
+            // Stats for Palette Header
+            const counts = useMemo(() => {
+                const c = { answered: 0, not_answered: 0, marked: 0, marked_answered: 0, not_visited: 0 };
+                Object.values(status).forEach(s => {
+                    if (c[s] !== undefined) c[s]++;
+                });
+                return c;
+            }, [status]);
+
+            // --- RENDER ---
+            
+            // 1. RESULT SCREEN
+            if (isSubmitted) {
+                let score = 0, correct = 0, wrong = 0;
+                TEST_DATA.questions.forEach(q => {
+                    if (answers[q.id] === q.correctAnswer) {
+                        score += TEST_DATA.marksForCorrect;
+                        correct++;
+                    } else if (answers[q.id]) {
+                        score -= TEST_DATA.marksForWrong;
+                        wrong++;
+                    }
+                });
+
+                return (
+                    <div className="h-full overflow-y-auto bg-gray-50 p-4 md:p-8">
+                        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+                            <div className="bg-blue-600 text-white p-8 text-center">
+                                <h1 className="text-3xl font-bold mb-2">Test Result</h1>
+                                <p className="opacity-90 font-medium">{TEST_DATA.title}</p>
+                            </div>
+                            <div className="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 border-b border-gray-100">
+                                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                                    <div className="text-xs text-gray-500 uppercase font-bold">Total Score</div>
+                                    <div className="text-2xl font-bold text-blue-600">{score} <span className="text-sm text-gray-400">/ {TEST_DATA.totalMarks}</span></div>
+                                </div>
+                                <div className="text-center p-4 bg-green-50 rounded-lg">
+                                    <div className="text-xs text-green-700 uppercase font-bold">Correct</div>
+                                    <div className="text-2xl font-bold text-green-600">{correct}</div>
+                                </div>
+                                <div className="text-center p-4 bg-red-50 rounded-lg">
+                                    <div className="text-xs text-red-700 uppercase font-bold">Wrong</div>
+                                    <div className="text-2xl font-bold text-red-600">{wrong}</div>
+                                </div>
+                                <div className="text-center p-4 bg-gray-100 rounded-lg">
+                                    <div className="text-xs text-gray-600 uppercase font-bold">Attempted</div>
+                                    <div className="text-2xl font-bold text-gray-700">{correct + wrong}</div>
+                                </div>
+                            </div>
+                            <div className="p-6 bg-gray-50">
+                                <h2 className="text-xl font-bold text-gray-800 mb-4">Detailed Solutions</h2>
+                                <div className="space-y-4">
+                                    {TEST_DATA.questions.map((q, i) => {
+                                        const userAns = answers[q.id];
+                                        const isCorrect = userAns === q.correctAnswer;
+                                        const isSkipped = !userAns;
+                                        let borderColor = isCorrect ? 'border-green-500' : (isSkipped ? 'border-gray-300' : 'border-red-500');
+                                        let bgClass = isCorrect ? 'bg-green-50' : (isSkipped ? 'bg-white' : 'bg-red-50');
+
+                                        return (
+                                            <div key={q.id} className={`border-l-4 ${borderColor} ${bgClass} p-4 rounded shadow-sm bg-white`}>
+                                                <div className="flex gap-2 mb-2">
+                                                    <span className="font-bold text-gray-500">Q{i+1}.</span>
+                                                    <div className="flex-1 font-medium text-gray-800 whitespace-pre-line">{q.question}</div>
+                                                </div>
+                                                <div className="ml-6 space-y-1 text-sm mb-3">
+                                                    {q.options.map(opt => (
+                                                        <div key={opt.id} className={`flex items-center gap-2 ${opt.id === q.correctAnswer ? 'text-green-700 font-bold' : (opt.id === userAns ? 'text-red-600 line-through' : 'text-gray-500')}`}>
+                                                            {opt.id === q.correctAnswer ? "✓" : (opt.id === userAns ? "✗" : "○")} {opt.text}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="ml-6 p-3 bg-blue-50 text-blue-900 text-sm rounded border border-blue-100">
+                                                    <strong className="block mb-1 flex items-center gap-2"><Icons.Info/> Explanation:</strong>
+                                                    {q.explanation}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const currentQuestion = TEST_DATA.questions[currentQIndex];
+
+            // 2. TEST INTERFACE
+            return (
+                <div className="flex flex-col h-full">
+                    {/* Header */}
+                    <header className="bg-blue-600 text-white h-14 flex items-center justify-between px-4 shadow z-20">
+                        <div className="font-bold text-lg tracking-wide">{TEST_DATA.organization}</div>
+                        <div className="font-medium text-sm hidden md:block">{TEST_DATA.title}</div>
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded">
+                                <span className="text-xs uppercase opacity-80">Time Left:</span>
+                                <span className="font-mono font-bold text-lg">{formatTime(timeLeft)}</span>
+                            </div>
+                            <button className="md:hidden" onClick={() => setIsPaletteOpen(!isPaletteOpen)}><Icons.Menu /></button>
+                        </div>
+                    </header>
+
+                    {/* Main Body */}
+                    <div className="flex-1 flex overflow-hidden relative">
+                        
+                        {/* Question Area (Left) */}
+                        <div className="flex-1 flex flex-col bg-white w-full">
+                            {/* Question Content */}
+                            <div className="flex-1 overflow-y-auto p-4 md:p-8">
+                                <div className="max-w-4xl mx-auto">
+                                    <div className="flex gap-4 mb-6">
+                                        <span className="font-bold text-lg text-gray-500 pt-1">Q{currentQIndex + 1}.</span>
+                                        <div className="text-lg font-medium text-gray-800 leading-relaxed whitespace-pre-line">
+                                            {currentQuestion.question}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-3 ml-0 md:ml-10">
+                                        {currentQuestion.options.map(opt => (
+                                            <div 
+                                                key={opt.id}
+                                                onClick={() => handleOptionSelect(opt.id)}
+                                                className={`p-3 md:p-4 border-2 rounded-lg cursor-pointer flex items-start gap-3 transition-all hover:bg-gray-50 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}
+                                            >
+                                                <div className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600' : 'border-gray-400'}`}>
+                                                    {answers[currentQuestion.id] === opt.id && <div className="w-2.5 h-2.5 bg-blue-600 rounded-full"></div>}
+                                                </div>
+                                                <span className="text-gray-700">{opt.text}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer Buttons */}
+                            <div className="h-16 bg-white border-t flex items-center justify-between px-4 md:px-8 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10">
+                                <div className="flex gap-2">
+                                    <button onClick={handleMarkForReview} className="px-3 py-2 md:px-4 md:py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Mark for Review & Next</span>
+                                        <span className="md:hidden">Review</span>
+                                    </button>
+                                    <button onClick={handleClearResponse} className="px-3 py-2 md:px-4 md:py-2 border border-gray-300 text-gray-600 rounded hover:bg-gray-100 font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Clear Response</span>
+                                        <span className="md:hidden">Clear</span>
+                                    </button>
+                                </div>
+                                <button onClick={handleSaveAndNext} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-sm md:text-base shadow-md transition transform active:scale-95">
+                                    Save & Next
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Palette Sidebar (Right) */}
+                        <div className={`absolute inset-y-0 right-0 w-80 bg-white shadow-2xl transform transition-transform duration-300 z-30 flex flex-col border-l ${isPaletteOpen ? 'translate-x-0' : 'translate-x-full'} md:translate-x-0 md:relative`}>
+                            
+                            {/* User Info */}
+                            <div className="bg-blue-50 p-4 border-b flex items-center gap-3">
+                                <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600"><Icons.User /></div>
+                                <div>
+                                    <div className="font-bold text-sm text-gray-800">Candidate Name</div>
+                                    <div className="text-xs text-gray-500">ExamTym Student</div>
+                                </div>
+                                <button className="ml-auto md:hidden" onClick={() => setIsPaletteOpen(false)}>✕</button>
+                            </div>
+
+                            {/* Legend */}
+                            <div className="p-3 grid grid-cols-2 gap-2 text-xs bg-white border-b">
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-answered flex items-center justify-center"></div> Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_answered flex items-center justify-center"></div> Not Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_visited border flex items-center justify-center"></div> Not Visited</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-marked flex items-center justify-center"></div> Marked for Review</div>
+                                <div className="flex items-center gap-2 col-span-2"><div className="w-4 h-4 rounded status-marked_answered flex items-center justify-center"></div> Ans & Marked for Review (Evaluated)</div>
+                            </div>
+
+                            {/* Counts */}
+                            <div className="bg-gray-100 p-2 grid grid-cols-4 gap-1 text-center text-xs border-b">
+                                <div className="bg-green-100 text-green-800 rounded p-1"><strong>{counts.answered}</strong><br/>Ans</div>
+                                <div className="bg-red-100 text-red-800 rounded p-1"><strong>{counts.not_answered}</strong><br/>Not Ans</div>
+                                <div className="bg-purple-100 text-purple-800 rounded p-1"><strong>{counts.marked + counts.marked_answered}</strong><br/>Marked</div>
+                                <div className="bg-white text-gray-600 border rounded p-1"><strong>{counts.not_visited}</strong><br/>Visit</div>
+                            </div>
+
+                            {/* Grid */}
+                            <div className="flex-1 overflow-y-auto p-4 content-start">
+                                <div className="font-bold text-gray-700 mb-2 text-sm">Choose a Question:</div>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {TEST_DATA.questions.map((q, idx) => (
+                                        <button 
+                                            key={q.id}
+                                            onClick={() => handlePaletteClick(idx)}
+                                            className={`h-9 w-full flex items-center justify-center font-semibold text-sm border rounded hover:opacity-80 transition ${currentQIndex === idx ? 'current-question' : ''} status-${status[q.id]}`}
+                                        >
+                                            {idx + 1}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="p-4 border-t bg-gray-50">
+                                <button onClick={handleSubmit} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded shadow transition transform active:scale-95">
+                                    Submit Test
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                    
+                    {/* Mobile Overlay */}
+                    {isPaletteOpen && <div className="fixed inset-0 bg-black/50 z-20 md:hidden" onClick={() => setIsPaletteOpen(false)}></div>}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
